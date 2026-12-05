@@ -92,6 +92,41 @@ def feature_a_predict(model, profile):
         print(f"10년 뒤 예상     : {money(later)} ({(later - annual) / annual * 100:+.1f}%)")
 
 
+# ---------------------------------------------------------------- 기능 B
+def feature_b_simulate(model, profile):
+    """기능 B. 생활습관 개선 시 보험료 절감액을 시뮬레이션한다."""
+    now = predict(model, profile)
+    print("\n===== 기능 B. 보험료 절감 시뮬레이션 =====")
+    print(f"현재 예상 보험료: {money(now)}")
+    scenarios = []
+
+    if profile["smoker"] == "yes":
+        scenarios.append(("금연할 경우", predict(model, profile, smoker="no")))
+
+    if profile["bmi"] > NORMAL_BMI:
+        target_weight = NORMAL_BMI * (profile["height"] / 100) ** 2
+        loss = profile["weight"] - target_weight
+        scenarios.append((f"정상 BMI({NORMAL_BMI})까지 {loss:.1f}kg 감량할 경우",
+                          predict(model, profile, bmi=NORMAL_BMI)))
+
+    if not scenarios:
+        print("비흡연이고 BMI도 정상 범위라서 이미 보험료가 낮은 생활습관입니다!")
+        return
+
+    effective = []
+    for title, value in scenarios:
+        saving = now - value
+        print(f"- {title}: {money(value)}")
+        if saving < now * 0.01:  # 1% 미만 변화는 모델 오차 수준으로 보고 효과 없음 처리
+            print("    → 보험료 변화가 거의 없습니다 (데이터상 BMI 30 이상일 때 영향이 큼)")
+        else:
+            print(f"    → 연간 {money(saving)} 절감 ({saving / now * 100:.1f}%)")
+            effective.append((title, saving))
+    if effective:
+        best_title, best_saving = max(effective, key=lambda s: s[1])
+        print(f"가장 효과가 큰 방법: {best_title} (10년 누적 절감 약 {money(best_saving * 10)})")
+
+
 # ---------------------------------------------------------------- 메인
 def load_resources():
     for path, script in [(MODEL_PATH, "insurance_model.py"), (CLUSTER_PATH, "insurance_model.py"),
@@ -115,12 +150,14 @@ def main():
     print("※ 미국 의료보험 데이터(1,338명)로 학습한 모델이며, 실제 보험료와 다를 수 있습니다.")
     profile = read_profile()
 
-    menu = {"1": "보험료 예측", "4": "내 정보 다시 입력", "0": "종료"}
+    menu = {"1": "보험료 예측", "2": "절감 시뮬레이션", "4": "내 정보 다시 입력", "0": "종료"}
     while True:
         print("\n" + "  ".join(f"[{k}] {v}" for k, v in menu.items()))
         choice = read_choice("메뉴 선택: ", {k: k for k in menu})
         if choice == "1":
             feature_a_predict(model, profile)
+        elif choice == "2":
+            feature_b_simulate(model, profile)
         elif choice == "4":
             profile = read_profile()
         else:
