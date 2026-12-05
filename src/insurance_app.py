@@ -127,6 +127,52 @@ def feature_b_simulate(model, profile):
         print(f"가장 효과가 큰 방법: {best_title} (10년 누적 절감 약 {money(best_saving * 10)})")
 
 
+# ---------------------------------------------------------------- 기능 C
+def describe_cluster(row):
+    if row["흡연비율"] >= 0.5:
+        return "흡연자 그룹"
+    if row["평균나이"] < 33:
+        age = "청년층"
+    elif row["평균나이"] < 47:
+        age = "중년층"
+    else:
+        age = "중장년층"
+    return f"{age} 비흡연 그룹"
+
+
+def feature_c_cluster(model, cluster, data, profile):
+    """기능 C. KMeans 군집으로 나와 비슷한 가입자 그룹을 찾고 비교한다."""
+    mine = predict(model, profile)
+    x = pd.DataFrame([{"age": profile["age"], "bmi": profile["bmi"],
+                       "children": profile["children"],
+                       "smoker_yes": int(profile["smoker"] == "yes")}])
+    my_group = int(cluster.predict(x)[0])
+
+    summary = data.groupby("cluster").agg(
+        인원=("charges", "size"), 평균나이=("age", "mean"), 평균BMI=("bmi", "mean"),
+        흡연비율=("smoker", lambda s: (s == "yes").mean()), 평균보험료=("charges", "mean"))
+    group = summary.loc[my_group]
+    group_charges = data.loc[data["cluster"] == my_group, "charges"]
+    # 상위 X% = 나보다 보험료가 같거나 높은 사람의 비율
+    rank_all = max((data["charges"] >= mine).mean() * 100, 1)
+    rank_group = max((group_charges >= mine).mean() * 100, 1)
+
+    print("\n===== 기능 C. 가입자 유형 분석 =====")
+    print(f"나의 유형 : {my_group}번 군집 - {describe_cluster(group)}")
+    print(f"  (그룹 인원 {int(group['인원'])}명, 평균 나이 {group['평균나이']:.0f}세, "
+          f"평균 BMI {group['평균BMI']:.1f}, 흡연 비율 {group['흡연비율'] * 100:.0f}%)")
+    print(f"그룹 평균 보험료 : {money(group['평균보험료'])}")
+    print(f"나의 예상 보험료 : {money(mine)}")
+    diff = mine - group["평균보험료"]
+    print(f"  → 그룹 평균보다 {abs(diff):,.0f} USD {'높음' if diff > 0 else '낮음'}")
+    print(f"보험료 순위 : 전체 가입자 중 상위 {rank_all:.0f}%, 같은 그룹 안에서 상위 {rank_group:.0f}%")
+
+    print("\n[전체 군집 비교]")
+    for idx, row in summary.iterrows():
+        mark = "◀ 나" if idx == my_group else ""
+        print(f"  {idx}번 {describe_cluster(row):<16} 평균 {row['평균보험료']:>9,.0f} USD  {mark}")
+
+
 # ---------------------------------------------------------------- 메인
 def load_resources():
     for path, script in [(MODEL_PATH, "insurance_model.py"), (CLUSTER_PATH, "insurance_model.py"),
@@ -150,7 +196,8 @@ def main():
     print("※ 미국 의료보험 데이터(1,338명)로 학습한 모델이며, 실제 보험료와 다를 수 있습니다.")
     profile = read_profile()
 
-    menu = {"1": "보험료 예측", "2": "절감 시뮬레이션", "4": "내 정보 다시 입력", "0": "종료"}
+    menu = {"1": "보험료 예측", "2": "절감 시뮬레이션", "3": "가입자 유형 분석",
+            "4": "내 정보 다시 입력", "0": "종료"}
     while True:
         print("\n" + "  ".join(f"[{k}] {v}" for k, v in menu.items()))
         choice = read_choice("메뉴 선택: ", {k: k for k in menu})
@@ -158,6 +205,8 @@ def main():
             feature_a_predict(model, profile)
         elif choice == "2":
             feature_b_simulate(model, profile)
+        elif choice == "3":
+            feature_c_cluster(model, cluster, data, profile)
         elif choice == "4":
             profile = read_profile()
         else:
