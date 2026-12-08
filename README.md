@@ -13,23 +13,19 @@
 
 ## 폴더 구조
 ```
+├─ assignment/
+│  ├─ insurance_model.py  모델 생성 코드: 데이터 수집(5장)·랭글링·시각화(3·4장)·모델 비교·튜닝·저장(6~9장)
+│  └─ insurance_app.py    응용 SW (CLI): 저장된 모델을 불러와 기능 1·2·3 제공
 ├─ dataset/   insurance.csv, insurance.db (sqlite3)
 ├─ figures/   EDA·모델 평가 그래프
-├─ models/    insurance_model.joblib (보험료 예측), insurance_cluster.joblib (군집)
-└─ src/
-   ├─ collect_data.py     데이터 다운로드 및 DB 저장 (5장)
-   ├─ eda.py              데이터 랭글링·시각화 (3·4장)
-   ├─ insurance_model.py  모델 비교·튜닝·저장 (6·7·8·9장)
-   └─ insurance_app.py    응용 SW (CLI)
+└─ models/    insurance_model.joblib (보험료 예측), insurance_cluster.joblib (군집)
 ```
 
 ## 실행 방법
 ```bash
 pip install -r requirements.txt
-python src/collect_data.py      # 1. 데이터 수집 → dataset/
-python src/eda.py               # 2. 탐색적 분석 → figures/
-python src/insurance_model.py   # 3. 모델 학습·저장 → models/
-python src/insurance_app.py     # 4. 프로그램 실행
+python assignment/insurance_model.py   # 1. 데이터 수집 → 탐색 → 모델 학습·저장 (dataset/, figures/, models/)
+python assignment/insurance_app.py     # 2. 프로그램 실행
 ```
 
 ## 모델 성능

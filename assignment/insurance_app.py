@@ -176,7 +176,7 @@ def feature_c_cluster(model, cluster, data, profile):
 # ---------------------------------------------------------------- 메인
 def load_resources():
     for path, script in [(MODEL_PATH, "insurance_model.py"), (CLUSTER_PATH, "insurance_model.py"),
-                         (DB_PATH, "collect_data.py")]:
+                         (DB_PATH, "insurance_model.py")]:
         if not path.is_file():
             raise SystemExit(f"파일이 없습니다: {path}\n먼저 {script}를 실행해 주세요.")
     model = joblib.load(MODEL_PATH)
